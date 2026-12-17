@@ -18,6 +18,9 @@ class ConfigurationService {
       await Preferences.instance.setString(Preferences.url, url);
     }
     await _applyStringParameter(parameters, Preferences.id);
+    await _applyStringParameter(parameters, Preferences.udpHost);
+    await _applyIntParameter(parameters, Preferences.udpPort);
+    await _applyIntParameter(parameters, Preferences.udpKeyId);
     await _applyStringParameter(parameters, Preferences.accuracy);
     await _applyIntParameter(parameters, Preferences.distance);
     await _applyIntParameter(parameters, Preferences.interval);

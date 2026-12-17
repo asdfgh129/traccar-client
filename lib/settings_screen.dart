@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import 'package:traccar_client/qr_code_screen.dart';
 import 'geolocation_service.dart';
 import 'l10n/app_localizations.dart';
 import 'preferences.dart';
+import 'udp_key_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -68,6 +70,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           return;
         }
       }
+      if (key == Preferences.udpPort && (int.tryParse(result) == null || int.parse(result) < 0 || int.parse(result) > 65535)) {
+        messengerKey.currentState?.showSnackBar(SnackBar(content: Text(errorMessage)));
+        return;
+      }
       if (isInt) {
         int? intValue = int.tryParse(result);
         if (intValue != null) {
@@ -82,6 +88,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await GeolocationService.tracker.setConfig(Preferences.buildConfig());
       setState(() {});
     }
+  }
+
+  Future<void> _editUdpKey() async {
+    final invalidValue = AppLocalizations.of(context)!.invalidValue;
+    final controller = TextEditingController(text: Preferences.udpKey ?? '');
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('UDP Key (base64, 32 bytes)'),
+        content: TextField(
+          controller: controller,
+          obscureText: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppLocalizations.of(context)!.cancelButton),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: Text(AppLocalizations.of(context)!.saveButton),
+          ),
+        ],
+      ),
+    );
+    if (result == null) return;
+    if (result.isEmpty) {
+      await UdpKeyService.clear();
+      Preferences.udpKey = null;
+    } else {
+      try {
+        if (base64Decode(result).length != 32) {
+          messengerKey.currentState?.showSnackBar(SnackBar(content: Text(invalidValue)));
+          return;
+        }
+      } catch (_) {
+        messengerKey.currentState?.showSnackBar(SnackBar(content: Text(invalidValue)));
+        return;
+      }
+      await UdpKeyService.write(result);
+      Preferences.udpKey = result;
+    }
+    await GeolocationService.tracker.setConfig(Preferences.buildConfig());
+    setState(() {});
   }
 
   Future<void> _changePassword() async {
@@ -191,6 +242,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               setState(() => advanced = value);
             },
           ),
+          if (advanced)
+            _buildListTile('UDP Host', Preferences.udpHost, false),
+          if (advanced)
+            _buildListTile('UDP Port', Preferences.udpPort, true),
+          if (advanced)
+            _buildListTile('UDP Key Id', Preferences.udpKeyId, true),
+          if (advanced)
+            ListTile(
+              title: const Text('UDP Key'),
+              subtitle: Text(Preferences.udpKey == null ? '未设置（HTTP 模式）' : '已设置'),
+              onTap: _editUdpKey,
+            ),
           if (advanced)
             SwitchListTile(
               title: Text(AppLocalizations.of(context)!.bufferLabel),

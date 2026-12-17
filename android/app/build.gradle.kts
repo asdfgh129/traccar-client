@@ -55,9 +55,17 @@ android {
         }
     }
 
+    firebaseCrashlytics {
+        mappingFileUploadEnabled = false
+    }
+
     lint {
         disable.add("NullSafeMutableLiveData")
     }
+}
+
+tasks.matching { it.name == "uploadCrashlyticsMappingFileRelease" }.configureEach {
+    enabled = false
 }
 
 kotlin {

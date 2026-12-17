@@ -5,12 +5,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_android/shared_preferences_android.dart';
 import 'package:traccar_client_sdk/traccar_client_sdk.dart';
 
+import 'udp_key_service.dart';
+
 class Preferences {
   static Future<void>? _initFuture;
   static late SharedPreferencesWithCache instance;
+  static String? udpKey;
 
   static const String id = 'id';
   static const String url = 'url';
+  static const String udpHost = 'udp_host';
+  static const String udpPort = 'udp_port';
+  static const String udpKeyId = 'udp_key_id';
   static const String accuracy = 'accuracy';
   static const String distance = 'distance';
   static const String interval = 'interval';
@@ -23,7 +29,10 @@ class Preferences {
   static const String password = 'password';
 
   static Future<void> init() async {
-    _initFuture ??= _createInstance();
+    _initFuture ??= () async {
+      await _createInstance();
+      udpKey = await UdpKeyService.read();
+    }();
     await _initFuture;
   }
 
@@ -34,7 +43,7 @@ class Preferences {
           : SharedPreferencesOptions(),
       cacheOptions: SharedPreferencesWithCacheOptions(
         allowList: {
-          id, url, accuracy, distance, interval, angle, heartbeat, buffer, wakelock, stopDetection, preferPlatformProviders, password,
+          id, url, udpHost, udpPort, udpKeyId, accuracy, distance, interval, angle, heartbeat, buffer, wakelock, stopDetection, preferPlatformProviders, password,
         },
       ),
     );
@@ -76,6 +85,10 @@ class Preferences {
       wakeLock: instance.getBool(wakelock) ?? false,
       buffer: instance.getBool(buffer) ?? true,
       preferPlatformProviders: instance.getBool(preferPlatformProviders) ?? false,
+      udpHost: udpKey == null ? null : instance.getString(udpHost),
+      udpPort: udpKey == null ? null : instance.getInt(udpPort),
+      udpKeyId: instance.getInt(udpKeyId),
+      udpKey: udpKey,
     );
   }
 }
