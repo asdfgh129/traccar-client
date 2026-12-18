@@ -21,19 +21,13 @@ Future<void> main() async {
 }
 
 Future<void> _generateIcons(String icon) async {
-  final dir = Directory('ios/Runner/Assets.xcassets/AppIcon.appiconset');
-  dir.deleteSync(recursive: true);
-  dir.createSync();
-
   File('android/app/src/main/res/drawable/ic_launcher_foreground.xml').delete();
   File('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml').delete();
 
   final f = await _writeTempYaml('flutter_launcher_icons.yaml', '''
 flutter_launcher_icons:
   android: true
-  ios: true
   image_path: "$icon"
-  remove_alpha_ios: true
 ''');
   await _run('flutter', ['pub', 'run', 'flutter_launcher_icons']);
   await f.delete();
@@ -51,12 +45,6 @@ Future<void> _updateTitle(String name) async {
     RegExp(r'android:label="[^"]*"'),
     'android:label="$name"',
   );
-
-  await _replaceInFile(
-    'ios/Runner/Info.plist',
-    RegExp(r'<key>CFBundleDisplayName</key>\s*<string>.*?</string>'),
-    '<key>CFBundleDisplayName</key>\n\t<string>$name</string>',
-  );
 }
 
 Future<void> _updatePackageId(String id) async {
@@ -64,12 +52,6 @@ Future<void> _updatePackageId(String id) async {
     'android/app/build.gradle.kts',
     RegExp(r'applicationId = ".*?"'),
     'applicationId = "$id"',
-  );
-
-  await _replaceInFile(
-    'ios/Runner.xcodeproj/project.pbxproj',
-    RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = org\.traccar.*?;'),
-    'PRODUCT_BUNDLE_IDENTIFIER = $id;',
   );
 }
 
